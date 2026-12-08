@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlotLockId(id) {
+      return id is string && id.size() == 15 && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{4}$');
+    }
+
+    function isValidDateString(d) {
+      return d is string && d.size() == 10 && d.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeString(t) {
+      return t is string && t.size() == 5 && t.matches('^[0-9]{2}:[0-9]{2}$');
+    }
+
+    function isValidSlotKey(s) {
+      return s is string && s.size() == 4 && s.matches('^[0-9]{4}$');
+    }
+
+    // Bootstrapped owner email (verified) + role-based admin/salon_owner lookup
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+        'email' in request.auth.token &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email == 'bestearning0786@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isRoleAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'salon_owner'];
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || isRoleAdmin();
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.email is string && data.email.size() <= 120 &&
+        data.phone is string && data.phone.size() <= 24 &&
+        data.photoUrl is string && data.photoUrl.size() <= 500 &&
+        data.role in ['customer', 'admin', 'salon_owner'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSalonConfig(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.tagline is string && data.tagline.size() <= 140 &&
+        data.phone is string && data.phone.size() <= 24 &&
+        data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 6 &&
+        data.active is bool &&
+        data.statusUpdatedAt is timestamp && data.statusUpdatedAt <= request.time &&
+        data.allowBookingWhenInactive is bool &&
+        data.area is string && data.area.size() <= 100 &&
+        data.city is string && data.city.size() <= 100 &&
+        data.landmark is string && data.landmark.size() <= 140 &&
+        data.address is string && data.address.size() <= 240 &&
+        (!('lat' in data) || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+        (!('lng' in data) || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+        data.mapsLink is string && data.mapsLink.size() <= 400 &&
+        isValidTimeString(data.openTime) &&
+        isValidTimeString(data.closeTime) &&
+        data.closedDays is list && data.closedDays.size() <= 7 &&
+        (data.closedDays.size() == 0 || data.closedDays[0] is int) &&
+        data.slotIntervalMins in [15, 20, 30, 45, 60] &&
+        data.minLeadMins is int && data.minLeadMins >= 0 && data.minLeadMins <= 1440 &&
+        data.maxAdvanceDays is int && data.maxAdvanceDays >= 1 && data.maxAdvanceDays <= 90 &&
+        data.cancelCutoffMins is int && data.cancelCutoffMins >= 0 && data.cancelCutoffMins <= 2880 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSalonService(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+        data.description is string && data.description.size() <= 240 &&
+        data.price is int && data.price >= 0 && data.price <= 1000000 &&
+        data.durationMins is int && data.durationMins >= 5 && data.durationMins <= 480 &&
+        data.available is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBooking(data) {
+      return data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80 &&
+        data.customerPhone is string && data.customerPhone.size() <= 24 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 20 &&
+        data.items[0] is map &&
+        data.totalPrice is int && data.totalPrice >= 0 && data.totalPrice <= 10000000 &&
+        data.totalDurationMins is int && data.totalDurationMins >= 5 && data.totalDurationMins <= 1440 &&
+        isValidDateString(data.date) &&
+        isValidTimeString(data.startTime) &&
+        isValidTimeString(data.endTime) &&
+        data.slotKeys is list && data.slotKeys.size() >= 1 && data.slotKeys.size() <= 32 &&
+        isValidSlotKey(data.slotKeys[0]) &&
+        data.status in ['pending', 'confirmed', 'completed', 'cancelled'] &&
+        data.notes is string && data.notes.size() <= 300 &&
+        data.cancelReason is string && data.cancelReason.size() <= 300 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSlotLock(data, lockId) {
+      return isValidSlotLockId(lockId) &&
+        isValidDateString(data.date) &&
+        isValidSlotKey(data.slotKey) &&
+        lockId == data.date + '_' + data.slotKey &&
+        data.bookingId is string && isValidId(data.bookingId) &&
+        data.customerId is string && data.customerId.size() >= 1 && data.customerId.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- 1. USERS COLLECTION (PII isolated to owner or admin) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'name', 'email', 'phone', 'photoUrl', 'role', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'email', 'phone', 'photoUrl', 'role', 'createdAt', 'updatedAt']) &&
+        (incoming().role == 'customer' || isBootstrappedAdmin());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action: User edits own profile (cannot alter role)
+          (
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'photoUrl', 'email', 'updatedAt'])
+          ) ||
+          // Action: Admin updates profile or role
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'photoUrl', 'email', 'role', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // --- 2. SALON CONFIGURATION (/salon/main) ---
+    match /salon/{salonId} {
+      allow get: if isSignedIn() && salonId == 'main';
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        salonId == 'main' &&
+        isValidSalonConfig(incoming()) &&
+        incoming().keys().hasAll([
+          'name', 'tagline', 'phone', 'currency', 'active', 'statusUpdatedAt',
+          'allowBookingWhenInactive', 'area', 'city', 'landmark', 'address', 'mapsLink',
+          'openTime', 'closeTime', 'closedDays', 'slotIntervalMins', 'minLeadMins',
+          'maxAdvanceDays', 'cancelCutoffMins', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'name', 'tagline', 'phone', 'currency', 'active', 'statusUpdatedAt',
+          'allowBookingWhenInactive', 'area', 'city', 'landmark', 'address', 'lat', 'lng', 'mapsLink',
+          'openTime', 'closeTime', 'closedDays', 'slotIntervalMins', 'minLeadMins',
+          'maxAdvanceDays', 'cancelCutoffMins', 'createdAt', 'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        salonId == 'main' &&
+        isValidSalonConfig(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        (
+          // Action: Toggle live Open/Closed status
+          incoming().diff(existing()).affectedKeys().hasOnly(['active', 'statusUpdatedAt', 'updatedAt']) ||
+          // Action: Update salon details, location, and hours
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'tagline', 'phone', 'currency', 'active', 'statusUpdatedAt',
+            'allowBookingWhenInactive', 'area', 'city', 'landmark', 'address', 'lat', 'lng', 'mapsLink',
+            'openTime', 'closeTime', 'closedDays', 'slotIntervalMins', 'minLeadMins',
+            'maxAdvanceDays', 'cancelCutoffMins', 'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // --- 3. SERVICES CATALOG ---
+    match /services/{serviceId} {
+      allow get: if isSignedIn() && isValidId(serviceId);
+      allow list: if isSignedIn() && (resource.data.available == true || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(serviceId) &&
+        isValidSalonService(incoming()) &&
+        incoming().keys().hasAll(['name', 'category', 'description', 'price', 'durationMins', 'available', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'category', 'description', 'price', 'durationMins', 'available', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(serviceId) &&
+        isValidSalonService(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        isAdmin() &&
+        (
+          // Action: Quick toggle availability (including soft delete)
+          incoming().diff(existing()).affectedKeys().hasOnly(['available', 'updatedAt']) ||
+          // Action: Full service edit
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'description', 'price', 'durationMins', 'available', 'sortOrder', 'updatedAt'])
+        );
+
+      allow delete: if false;
+    }
+
+    // --- 4. BOOKINGS ---
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (existing().customerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.customerId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().cancelReason == '' &&
+        incoming().keys().hasAll([
+          'customerId', 'customerName', 'customerPhone', 'items',
+          'totalPrice', 'totalDurationMins', 'date', 'startTime', 'endTime',
+          'slotKeys', 'status', 'notes', 'cancelReason', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'customerId', 'customerName', 'customerPhone', 'items',
+          'totalPrice', 'totalDurationMins', 'date', 'startTime', 'endTime',
+          'slotKeys', 'status', 'notes', 'cancelReason', 'createdAt', 'updatedAt'
+        ]) &&
+        existsAfter(/databases/$(database)/documents/slotLocks/$(incoming().date + '_' + incoming().slotKeys[0]));
+
+      allow update: if isSignedIn() &&
+        isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().customerId == existing().customerId &&
+        incoming().createdAt == existing().createdAt &&
+        // Terminal state lock: completed and cancelled bookings never reopen
+        existing().status in ['pending', 'confirmed'] &&
+        (
+          // Action: Customer cancels own pending/confirmed booking
+          (
+            existing().customerId == request.auth.uid &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelReason', 'updatedAt'])
+          ) ||
+          // Action: Admin confirms a pending booking
+          (
+            isAdmin() &&
+            existing().status == 'pending' &&
+            incoming().status == 'confirmed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action: Admin marks a confirmed booking completed
+          (
+            isAdmin() &&
+            existing().status == 'confirmed' &&
+            incoming().status == 'completed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action: Admin cancels a pending/confirmed booking
+          (
+            isAdmin() &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'cancelReason', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // --- 5. ATOMIC SLOT LOCKS (No PII, never overwritten) ---
+    match /slotLocks/{lockId} {
+      allow get: if isSignedIn() && isValidSlotLockId(lockId);
+      allow list: if isSignedIn() && resource.data.date is string && resource.data.date.size() == 10;
+
+      allow create: if isSignedIn() &&
+        isValidSlotLock(incoming(), lockId) &&
+        incoming().keys().hasAll(['date', 'slotKey', 'bookingId', 'customerId', 'createdAt']) &&
+        incoming().keys().hasOnly(['date', 'slotKey', 'bookingId', 'customerId', 'createdAt']) &&
+        (
+          (
+            incoming().customerId == request.auth.uid &&
+            existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId))
+          ) ||
+          isAdmin()
+        );
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() &&
+        isValidSlotLockId(lockId) &&
+        (existing().customerId == request.auth.uid || isAdmin());
+    }
+  }
+}

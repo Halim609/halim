@@ -1,0 +1,197 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with role routing (customer, admin, salon_owner).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Full display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address from Google Sign-In."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number for salon coordination."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile photo URL."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "admin", "salon_owner"],
+          "description": "Access role determining Customer vs Admin UI."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "email", "phone", "photoUrl", "role", "createdAt", "updatedAt"]
+    },
+    "SalonConfig": {
+      "title": "SalonConfig",
+      "description": "Single salon live status, location, working hours, and booking rules stored at /salon/main.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tagline": { "type": "string" },
+        "phone": { "type": "string" },
+        "currency": { "type": "string" },
+        "active": { "type": "boolean" },
+        "statusUpdatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of last Open/Closed toggle set via FieldValue.serverTimestamp()."
+        },
+        "allowBookingWhenInactive": { "type": "boolean" },
+        "area": { "type": "string" },
+        "city": { "type": "string" },
+        "landmark": { "type": "string" },
+        "address": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "mapsLink": { "type": "string" },
+        "openTime": { "type": "string", "description": "HH:mm local opening time." },
+        "closeTime": { "type": "string", "description": "HH:mm local closing time." },
+        "closedDays": { "type": "array", "description": "Closed weekday indices (0=Sunday..6=Saturday)." },
+        "slotIntervalMins": { "type": "integer", "enum": [15, 20, 30, 45, 60] },
+        "minLeadMins": { "type": "integer" },
+        "maxAdvanceDays": { "type": "integer" },
+        "cancelCutoffMins": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "name", "tagline", "phone", "currency", "active", "statusUpdatedAt",
+        "allowBookingWhenInactive", "area", "city", "landmark", "address", "mapsLink",
+        "openTime", "closeTime", "closedDays", "slotIntervalMins", "minLeadMins",
+        "maxAdvanceDays", "cancelCutoffMins", "createdAt", "updatedAt"
+      ]
+    },
+    "SalonService": {
+      "title": "SalonService",
+      "description": "A bookable salon service with category, duration, price, and availability flag.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "integer" },
+        "durationMins": { "type": "integer" },
+        "available": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["name", "category", "description", "price", "durationMins", "available", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Multi-service salon appointment with immutable service snapshots and lifecycle status.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "items": { "type": "array", "description": "Snapshot list of selected service maps." },
+        "totalPrice": { "type": "integer" },
+        "totalDurationMins": { "type": "integer" },
+        "date": { "type": "string", "description": "YYYY-MM-DD local date." },
+        "startTime": { "type": "string", "description": "HH:mm local start time." },
+        "endTime": { "type": "string", "description": "HH:mm local end time." },
+        "slotKeys": { "type": "array", "description": "Occupied HHmm slot keys." },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "completed", "cancelled"]
+        },
+        "notes": { "type": "string" },
+        "cancelReason": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "customerId", "customerName", "customerPhone", "items",
+        "totalPrice", "totalDurationMins", "date", "startTime", "endTime",
+        "slotKeys", "status", "notes", "cancelReason", "createdAt", "updatedAt"
+      ]
+    },
+    "SlotLock": {
+      "title": "SlotLock",
+      "description": "Atomic non-PII lock document keyed by {YYYY-MM-DD}_{HHmm} preventing double-booking.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "description": "YYYY-MM-DD local date." },
+        "slotKey": { "type": "string", "description": "HHmm slot key." },
+        "bookingId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["date", "slotKey", "bookingId", "customerId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profiles with role-based access control."
+    },
+    "/salon/{salonId}": {
+      "schema": { "$ref": "#/entities/SalonConfig" },
+      "description": "Single salon configuration document at /salon/main."
+    },
+    "/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/SalonService" },
+      "description": "Salon service catalog managed by admin and readable by signed-in users."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Customer appointments isolated per customerId and fully manageable by admin."
+    },
+    "/slotLocks/{lockId}": {
+      "schema": { "$ref": "#/entities/SlotLock" },
+      "description": "Atomic slot locks preventing overlapping double-bookings."
+    }
+  }
+}

@@ -1,0 +1,56 @@
+<resources>
+    <string name="app_name">Style Studio</string>
+    <string name="app_tagline">Calm, seamless salon booking</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Style Studio</string>
+    <string name="auth_subtitle">Check live salon hours, pick your services, and book a slot in under a minute.</string>
+    <string name="auth_google_cta">Continue with Google</string>
+    <string name="auth_signing_in">Signing in…</string>
+    <string name="auth_role_note">Customers and salon owners sign in with the same button. Your role unlocks the right studio workspace automatically.</string>
+
+    <!-- Customer Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_book">Book</string>
+    <string name="nav_my_bookings">My Bookings</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Admin Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_bookings">Bookings</string>
+    <string name="nav_services">Services</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Status Badges -->
+    <string name="status_open_now">Open Now</string>
+    <string name="status_closed">Closed</string>
+    <string name="status_pending">Pending</string>
+    <string name="status_confirmed">Confirmed</string>
+    <string name="status_completed">Completed</string>
+    <string name="status_cancelled">Cancelled</string>
+
+    <!-- Actions -->
+    <string name="action_directions">Directions</string>
+    <string name="action_call">Call</string>
+    <string name="action_copy">Copy</string>
+    <string name="action_book_appointment">Book an appointment</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_confirm_booking">Confirm booking</string>
+    <string name="action_add_calendar">Add to calendar</string>
+    <string name="action_view_bookings">View My Bookings</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_mark_completed">Mark Completed</string>
+    <string name="action_save">Save</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_seed_starter">Seed starter data</string>
+
+    <!-- Notices -->
+    <string name="pay_at_salon_notice">Pay at the salon after your visit — no online payment required.</string>
+    <string name="times_local_notice">Times are shown in the salon\'s local time.</string>
+    <string name="offline_banner">You are offline. Changes will sync when reconnected — booking confirmation is paused.</string>
+    <string name="salon_setting_up_title">Salon is setting up</string>
+    <string name="salon_setting_up_body">The salon owner is finishing the menu and hours. Please check back shortly.</string>
+    <string name="booking_blocked_closed">The salon is currently closed and not accepting new bookings right now.</string>
+    <string name="cancel_cutoff_notice">Too close to appointment time — please call the salon to cancel.</string>
+</resources>

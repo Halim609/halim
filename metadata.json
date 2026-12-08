@@ -1,0 +1,6 @@
+{
+  "name": "Style Studio",
+  "description": "Unified customer and salon owner booking app with live Open/Closed status, multi-service booking, atomic double-booking-proof slots, and studio management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
